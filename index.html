@@ -331,7 +331,8 @@ nav button[aria-current="page"] svg{color:var(--accent)!important}
 nav div{grid-template-columns:repeat(5,1fr)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tabs button{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px;font-weight:500}
-.tabs.sc{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px;margin-bottom:10px}.tabs.sc::-webkit-scrollbar{display:none}.tabs.sc button{flex:0 0 auto;white-space:nowrap;padding:9px 14px;border-radius:999px}.accsw{position:sticky;top:0;z-index:5;margin:0 0 10px}
+.tabs.sc{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px;margin-bottom:10px}.tabs.sc::-webkit-scrollbar{display:none}.tabs.sc button{flex:0 0 auto;white-space:nowrap;padding:9px 14px;border-radius:999px}.accs{margin:0 0 10px}.accb{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;margin-bottom:8px}.accb[aria-expanded="true"]{border-color:var(--accent)}
+.accsw{position:sticky;top:0;z-index:5;margin:0 0 10px}
 .tabs button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .order{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
 .order:first-of-type{border-top:0;padding-top:0}
@@ -1176,6 +1177,7 @@ function mReqs(){
  if(S.mreq===null)return h+'<div class="from">…</div>';
  if(!S.mreq.length)return h+'<div class="panel"><div class="from">'+t("noItems")+'</div></div>';
  return h+'<div class="panel">'+S.mreq.map(function(r){return '<div class="order"><div class="from">'+esc((r.created_at||"").slice(0,10))+'</div><div>'+esc(r.body)+'</div>'+(r.image_url?'<img src="'+esc(r.image_url)+'" alt="" style="max-width:140px;border-radius:8px">':'')+'</div>';}).join("")+'</div>';}
+function accSec(k,title,body){var o=!!(S.adet&&S.adet[k]);return '<div class="accs"><button type="button" class="accb" data-act="adet" data-v="'+k+'" aria-expanded="'+o+'"><span>'+title+'</span><span aria-hidden="true">'+(o?"▴":"▾")+'</span></button>'+(o?body:"")+'</div>';}
 function vAdmin(){
  if(!S.user||!S.profile||S.profile.role!=="admin"||!S.adm)return "";
  var a=S.adm,h='<section><h2>'+t("admin")+'</h2>'+tabs([["stats","statsT"],["shops","shopsT"],["aprod","products"],["aord","shopOrders"],["cust","customersT"],["settle","settleT"],["rev","reviewsT"],["cpn","couponsT"],["comp","complaintsT"],["req","p39Req"],["reps","p53Reps"],["banners","bannersT"],["set","settingsT"]],S.atab,"atab",true);
@@ -1195,11 +1197,12 @@ function vAdmin(){
  }else if(S.atab==="cust"){h+=admCust();}else if(S.atab==="settle"){h+=admSettle();}else if(S.atab==="rev"){h+=admReviews();}else if(S.atab==="cpn"){h+=admCoupons();}else if(S.atab==="comp"){h+=admComp();}else if(S.atab==="req"){h+=admReqs();}else if(S.atab==="reps"){h+=admReps();}else if(S.atab==="banners"){h+=admBanners();}else if(S.atab==="set"){
   h+='<div class="panel"><div class="from">'+t("tierInfo")+'</div></div><div class="panel"><label>'+t("maxOpen")+'<input class="f" id="d-max" type="number" min="1" max="50" dir="ltr" value="'+esc(a.maxo)+'"></label><button class="btn" type="button" data-act="maxsave">'+t("save")+'</button></div>'+admSetExtra();
  }else{
-  h+=admOverview();h+=userStatsPanel();
-  h+=statsPanel(a.items,true);
+  h+=admOverview();h+=accSec("us","👥 "+t("usT"),userStatsPanel());
+  h+=accSec("st","📊 "+t("statsT"),statsPanel(a.items,true)+"<!--TOT-->");
   var ords={},sales=0,comm=0;
   a.items.forEach(function(i){ords[i.order_id]=1;var m=i.unit_price_iqd*i.qty;if(i.status!=="cancelled")sales+=m;if(i.status==="delivered")comm+=commOf(i);});
-  h+='<div class="panel"><div class="sum"><span>'+t("totalOrders")+'</span><span>'+num(Object.keys(ords).length)+'</span></div><div class="sum"><span>'+t("totalSales")+'</span><span>'+money(sales)+'</span></div><div class="sum"><span>'+t("commEarned")+'</span><span class="price">'+money(Math.round(comm))+'</span></div><div class="sum"><span>'+t("pendingShops")+'</span><span>'+num(a.shops.filter(function(s){return s.status==="pending";}).length)+'</span></div><div class="sum"><span>'+t("activeProducts")+'</span><span>'+num(a.prods.filter(function(p){return p.active;}).length)+'</span></div></div>';
+  var tt='<div class="panel"><div class="sum"><span>'+t("totalOrders")+'</span><span>'+num(Object.keys(ords).length)+'</span></div><div class="sum"><span>'+t("totalSales")+'</span><span>'+money(sales)+'</span></div><div class="sum"><span>'+t("commEarned")+'</span><span class="price">'+money(Math.round(comm))+'</span></div><div class="sum"><span>'+t("pendingShops")+'</span><span>'+num(a.shops.filter(function(s){return s.status==="pending";}).length)+'</span></div><div class="sum"><span>'+t("activeProducts")+'</span><span>'+num(a.prods.filter(function(p){return p.active;}).length)+'</span></div></div>';
+  h=h.replace("<!--TOT-->",tt);
  }
  return h+'</section>';}
 async function doShopReg(){
@@ -1294,6 +1297,7 @@ async function doAct(el){
  if(a==="login"){S.authMode="login";S.authErr="";S.authMsg="";render();return;}
  if(a==="star"){if(S.rate){var cc=$("r-comment");if(cc)S.rate.comment=cc.value;S.rate.rating=parseInt(v,10);}keepScroll();return;}
  if(a==="atab"){S.atab=v;keepScroll();return;}
+ if(a==="adet"){S.adet=S.adet||{};S.adet[v]=!S.adet[v];keepScroll();return;}
  if(a==="accv"){S.accv=v;keepScroll();return;}
  if(a==="statp"){S.statP=v;keepScroll();return;}
  if(a==="oauth"){var oa=await sb.auth.signInWithOAuth({provider:v,options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}});if(oa.error){S.authErr=errText(oa.error);render();}return;}
