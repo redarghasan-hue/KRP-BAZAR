@@ -331,7 +331,8 @@ nav button[aria-current="page"] svg{color:var(--accent)!important}
 nav div{grid-template-columns:repeat(5,1fr)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tabs button{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:9px;font-weight:500}
-.tabs.sc{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px;margin-bottom:10px}.tabs.sc::-webkit-scrollbar{display:none}.tabs.sc button{flex:0 0 auto;white-space:nowrap;padding:9px 14px;border-radius:999px}.accs{margin:0 0 10px}.accb{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;margin-bottom:8px}.accb[aria-expanded="true"]{border-color:var(--accent)}
+.tabs.sc{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:2px;margin-bottom:10px}.tabs.sc::-webkit-scrollbar{display:none}.tabs.sc button{flex:0 0 auto;white-space:nowrap;padding:9px 14px;border-radius:999px}.hrs{margin:8px 0;font-size:13px}.hopen{color:#0a8f4d;font-weight:600}.hclosed{color:#c2410c;font-weight:600}.hrow{align-items:center;gap:6px;margin:8px 0;flex-wrap:wrap}.hrow .f{flex:1 1 0;width:auto;min-width:0}.hday{flex:0 0 100%;font-weight:600;display:flex!important;flex-direction:row!important;gap:8px;align-items:center;margin:0}.hday input{width:auto!important;flex:0 0 auto;margin:0}
+.accs{margin:0 0 10px}.accb{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;margin-bottom:8px}.accb[aria-expanded="true"]{border-color:var(--accent)}
 .accsw{position:sticky;top:0;z-index:5;margin:0 0 10px}
 .tabs button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .order{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
@@ -652,7 +653,7 @@ function needLogin(){S.authMsg=t("loginFirst");S.authMode="login";go("account");
 async function loadPublic(){
  try{
   var a=await sb.from("categories").select("*").order("sort");
-  var b=await sb.from("products").select("*,shops(id,name,logo_url,express,verified,lead_days)").eq("active",true).order("id",{ascending:false});
+  var b=await sb.from("products").select("*,shops(id,name,logo_url,express,verified,lead_days,hours)").eq("active",true).order("id",{ascending:false});
   if(b.error){var b2=await sb.from("products").select("*,shops(id,name,logo_url,express)").eq("active",true).order("id",{ascending:false});if(!b2.error)b=b2;}
   if(a.error||b.error){S.errMsg=((a.error||b.error).message||"")+"";throw (a.error||b.error);}
   S.cats=a.data.filter(function(c){return c.active!==false;});S.prods=b.data.filter(function(p){return !!cat(p.category_id);});S.loadErr=false;
@@ -936,7 +937,7 @@ async function onRoute(){
  var pm0=rr.match(/^p-(\d+)$/);if(pm0)trackP(+pm0[1],"view");
  if(rr==="support"&&S.prevR!=="support")S.supImgs=[];S.prevR=rr;
  if((rr==="cart"||rr==="checkout")&&S.user){try{await loadPreview();}catch(e){}}
- if(mm){try{var sv=await sb.from("shops").select("id,name,logo_url,address,verified,lead_days").eq("id",mm[2]).maybeSingle();S.viewShop=sv.data;try{var rq=await sb.rpc("shop_response_minutes",{p_shop:mm[2]});S.viewResp={id:mm[2],m:rq.error?null:rq.data};}catch(e1){}if(S.user&&!S.orders.length)await loadOrders();if(mm[1]==="rate"){var ex=S.reviews.filter(function(x){return x.shop_id===mm[2]&&S.user&&x.user_id===S.user.id;})[0];S.rate={shopId:mm[2],rating:ex?ex.rating:0,comment:ex&&ex.comment?ex.comment:"",imgs:ex&&ex.images?ex.images.slice():[]};}}catch(e){}}
+ if(mm){try{var sv=await sb.from("shops").select("id,name,logo_url,address,verified,lead_days,hours").eq("id",mm[2]).maybeSingle();S.viewShop=sv.data;try{var rq=await sb.rpc("shop_response_minutes",{p_shop:mm[2]});S.viewResp={id:mm[2],m:rq.error?null:rq.data};}catch(e1){}if(S.user&&!S.orders.length)await loadOrders();if(mm[1]==="rate"){var ex=S.reviews.filter(function(x){return x.shop_id===mm[2]&&S.user&&x.user_id===S.user.id;})[0];S.rate={shopId:mm[2],rating:ex?ex.rating:0,comment:ex&&ex.comment?ex.comment:"",imgs:ex&&ex.images?ex.images.slice():[]};}}catch(e){}}
  if(rr==="support"&&S.user){try{await loadOrders();await loadComplaints();}catch(e){}}
  if(rr==="chats"&&S.user){try{await loadConvs();}catch(e){}}
  var cm=rr.match(/^chat-(\d+)$/);
@@ -1093,7 +1094,7 @@ function vShop(){
  if(sh.status==="suspended")return h+'<div class="msg">'+t("shopSuspended")+'</div></section>';
  if(sh.status==="paused")return h+'<div class="msg">'+t("p45PausedMsg")+'</div></section>';
  h+='<div class="row">'+logoImg(sh,48)+'<label style="flex:1">'+t("changeLogo")+'<input class="f" type="file" accept="image/*" data-cact="logo"></label></div>';
- h+=shopLocCard();h+=expressCard();h+='<div class="panel"><b>'+t("shopInfo")+'</b><label>'+t("shopPhone")+'<input class="f" id="si-phone" type="tel" inputmode="tel" dir="ltr" value="'+esc(S.shopPhone||"")+'"></label><label>'+t("shopAddr")+'<textarea class="f" id="si-addr" rows="2">'+esc(sh.address||"")+'</textarea></label><label>'+t("leadL")+'<input class="f" id="si-lead" type="number" inputmode="numeric" min="0" max="30" dir="ltr" value="'+esc(String(sh.lead_days==null?2:sh.lead_days))+'"></label><button class="btn" type="button" data-act="shinfo">'+t("save")+'</button></div>';
+ h+=shopLocCard();h+=hoursCard();h+=expressCard();h+='<div class="panel"><b>'+t("shopInfo")+'</b><label>'+t("shopPhone")+'<input class="f" id="si-phone" type="tel" inputmode="tel" dir="ltr" value="'+esc(S.shopPhone||"")+'"></label><label>'+t("shopAddr")+'<textarea class="f" id="si-addr" rows="2">'+esc(sh.address||"")+'</textarea></label><label>'+t("leadL")+'<input class="f" id="si-lead" type="number" inputmode="numeric" min="0" max="30" dir="ltr" value="'+esc(String(sh.lead_days==null?2:sh.lead_days))+'"></label><button class="btn" type="button" data-act="shinfo">'+t("save")+'</button></div>';
  h+=dashBox()+tabs([["products","products"],["orders","shopOrders"],["today","p44Today"],["earn","earnings"],["req","p39Req"]],S.tab,"tab");
  if(S.tab==="orders")h+=mOrders();else if(S.tab==="today")h+=mToday();else if(S.tab==="earn")h+=mEarn();else if(S.tab==="req")h+=mReqs();else h+=mProducts();
  return h+'</section>';}
@@ -1297,6 +1298,9 @@ async function doAct(el){
  if(a==="login"){S.authMode="login";S.authErr="";S.authMsg="";render();return;}
  if(a==="star"){if(S.rate){var cc=$("r-comment");if(cc)S.rate.comment=cc.value;S.rate.rating=parseInt(v,10);}keepScroll();return;}
  if(a==="atab"){S.atab=v;keepScroll();return;}
+ if(a==="hmode"){hrsRead();var hd=hrsDraft();hd.m=v;if(v==="c"&&!(hd.d&&hd.d.some(function(q){return q;}))){hd.d=[];for(var qi=0;qi<7;qi++)hd.d[qi]=qi===5?null:["09:00","22:00"];}keepScroll();return;}
+ if(a==="hsave"){hrsRead();var hs=hrsDraft(),val=null;if(hs.m==="24")val={m:"24"};else if(hs.m==="c"){if(!(hs.d||[]).some(function(q){return q;})){toast(t("p63NeedDay"));return;}val={m:"c",d:hs.d};}
+  try{await upd("shops",{hours:val},"id",S.shop.id);S.shop.hours=val;S.hd=null;await loadPublic();toast(t("saved"));}catch(eh){toast(errText(eh));}keepScroll();return;}
  if(a==="adet"){S.adet=S.adet||{};S.adet[v]=!S.adet[v];keepScroll();return;}
  if(a==="accv"){S.accv=v;keepScroll();return;}
  if(a==="statp"){S.statP=v;keepScroll();return;}
@@ -1485,6 +1489,24 @@ function ratingOf(sid){var l=S.reviews.filter(function(r){return r.shop_id===sid
 function logoImg(s,size){
  if(s&&s.logo_url)return '<img src="'+esc(s.logo_url)+'" alt="" style="width:'+size+'px;height:'+size+'px;border-radius:50%;object-fit:cover;flex:none">';
  return '<span aria-hidden="true" style="width:'+size+'px;height:'+size+'px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:inline-grid;place-items:center;font-weight:700;flex:none">'+esc(((s&&s.name)||"?").charAt(0).toUpperCase())+'</span>';}
+var HDAYS=[6,0,1,2,3,4,5];
+function hrsNow(){var d=new Date(Date.now()+3*3600e3);return {day:d.getUTCDay(),min:d.getUTCHours()*60+d.getUTCMinutes()};}
+function hrsMin(x){var m=/^(\d{1,2}):(\d{2})/.exec(x||"");return m?parseInt(m[1],10)*60+parseInt(m[2],10):null;}
+function hrsState(h){
+ if(!h||!h.m)return null;
+ if(h.m==="24")return {open:true,all:true};
+ var n=hrsNow(),d=h.d||[],i;
+ var cur=d[n.day],pv=d[(n.day+6)%7];
+ if(cur){var o=hrsMin(cur[0]),c=hrsMin(cur[1]);if(o!=null&&c!=null){if(c>o&&n.min>=o&&n.min<c)return {open:true,until:cur[1]};if(c<=o&&n.min>=o)return {open:true,until:cur[1]};}}
+ if(pv){var po=hrsMin(pv[0]),pc=hrsMin(pv[1]);if(po!=null&&pc!=null&&pc<=po&&n.min<pc)return {open:true,until:pv[1]};}
+ for(i=0;i<8;i++){var dd=(n.day+i)%7,x=d[dd];if(!x)continue;var xo=hrsMin(x[0]);if(xo==null)continue;if(i===0&&xo<=n.min)continue;return {open:false,next:x[0],inDays:i,day:dd};}
+ return {open:false};}
+function hrsText(h){var st=hrsState(h);if(!st)return "";
+ if(st.all)return '<span class="hopen">● '+t("p63Open24")+'</span>';
+ if(st.open)return '<span class="hopen">● '+t("p63OpenNow")+(st.until?' · '+t("p63Until")+' '+esc(st.until):'')+'</span>';
+ var nx=st.next?(st.inDays===0?t("p63Today"):st.inDays===1?t("p63Tomorrow"):t("p63Day"+st.day))+' '+esc(st.next):'';
+ return '<span class="hclosed">● '+t("p63ClosedNow")+(nx?' · '+t("p63Opens")+' '+nx:'')+'</span>';}
+function hrsBlock(h){var x=hrsText(h);return x?'<div class="hrs">'+x+'<div class="from">'+t("p63Note")+'</div></div>':'';}
 function verBadge(s){return s&&s.verified?' <span class="vbadge" aria-label="'+t("p53Ver")+'">✓</span>':'';}
 function leadText(n){return Number(n)===0?t("p53Lead0"):t("p53Lead").replace("{n}",num(n));}
 function respText(m){if(m==null)return "";var x=m<60?t("p53Min").replace("{n}",num(m)):(m<1440?t("p53Hr").replace("{n}",num(Math.round(m/60))):t("p53Day"));return t("p53Resp").replace("{t}",x);}
@@ -1492,11 +1514,12 @@ function shopMeta(s){var h='';
  if(s.verified)h+='<div><span class="vpill">✓ '+t("p53Ver")+'</span></div>';
  if(s.lead_days!=null)h+='<div class="from">🚚 '+leadText(s.lead_days)+'</div>';
  var rs=S.viewResp&&S.viewResp.id===s.id?respText(S.viewResp.m):"";if(rs)h+='<div class="from">⚡ '+rs+'</div>';
+ var hb=hrsBlock(s.hours);if(hb)h+=hb;
  return h;}
 function repForm(){var rs=["fake","wrong","offensive","scam","other"];
  return '<div class="panel"><b>🚩 '+t("p53Rep")+'</b><label>'+t("p53RepWhy")+'<select class="f" id="rp-reason">'+rs.map(function(k){return '<option value="'+k+'">'+t("p53R_"+k)+'</option>';}).join("")+'</select></label><label>'+t("p53RepNote")+'<textarea class="f" id="rp-note" rows="2" maxlength="500"></textarea></label><div class="row"><button class="btn" type="button" data-act="repsend">'+t("p53RepSend")+'</button><button class="btn ghost" type="button" data-act="repx">'+t("cancel")+'</button></div></div>';}
 function prodExtras(p){var al=S.alerts&&S.alerts[p.id]!=null,ld=p.shops&&p.shops.lead_days;
- return (ld!=null?'<div class="from">🚚 '+leadText(ld)+'</div>':'')
+ return hrsBlock(p.shops&&p.shops.hours)+(ld!=null?'<div class="from">🚚 '+leadText(ld)+'</div>':'')
   +'<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" type="button" data-act="palert" data-id="'+p.id+'">🔔 '+(al?'✓ ':'')+t("p53Alert")+'</button><button class="btn ghost" type="button" data-act="rep" data-id="'+p.id+'" data-v="product">🚩 '+t("p53Rep")+'</button></div>'
   +(S.rep&&S.rep.kind==="product"&&String(S.rep.id)===String(p.id)?repForm():'');}
 function cartBar(){var n=S.user?cartCount():0;return n?'<button class="cartbar" type="button" data-go="cart"><span>🛒 '+t("p53CartRem").replace("{n}",num(n))+'</span><b>'+t("p53CartGo")+' ›</b></button>':'';}
@@ -2800,6 +2823,11 @@ var T53={
 Object.keys(T53).forEach(function(k){Object.keys(T53[k]).forEach(function(x){T[k][x]=T53[k][x];});});
 var T59={en:{p59MyShop:"My shop"},ar:{p59MyShop:"متجري"},ku:{p59MyShop:"فرۆشگاکەم"}};
 Object.keys(T59).forEach(function(k){Object.keys(T59[k]).forEach(function(x){T[k][x]=T59[k][x];});});
+var T63={
+en:{p63Hours:"Opening hours",p63HoursSub:"Customers see whether your shop is open right now. They can order at any time.",p63None:"Not shown",p63M24:"24/7",p63Mc:"Set hours",p63Night:"If the closing time is earlier than the opening time, the shop closes after midnight.",p63NeedDay:"Choose at least one open day.",p63Open24:"Open 24/7",p63OpenNow:"Open now",p63Until:"until",p63ClosedNow:"Closed now",p63Opens:"opens",p63Today:"today",p63Tomorrow:"tomorrow",p63Note:"You can order at any time. The seller prepares your order when open.",p63Day6:"Saturday",p63Day0:"Sunday",p63Day1:"Monday",p63Day2:"Tuesday",p63Day3:"Wednesday",p63Day4:"Thursday",p63Day5:"Friday"},
+ar:{p63Hours:"ساعات العمل",p63HoursSub:"يرى الزبائن إن كان متجرك مفتوحاً الآن. ويمكنهم الطلب في أي وقت.",p63None:"غير معروضة",p63M24:"٢٤/٧",p63Mc:"تحديد الساعات",p63Night:"إذا كان وقت الإغلاق قبل وقت الفتح فالمتجر يغلق بعد منتصف الليل.",p63NeedDay:"اختر يوم عمل واحداً على الأقل.",p63Open24:"مفتوح ٢٤/٧",p63OpenNow:"مفتوح الآن",p63Until:"حتى",p63ClosedNow:"مغلق الآن",p63Opens:"يفتح",p63Today:"اليوم",p63Tomorrow:"غداً",p63Note:"يمكنك الطلب في أي وقت. يجهّز البائع طلبك عند فتح المتجر.",p63Day6:"السبت",p63Day0:"الأحد",p63Day1:"الاثنين",p63Day2:"الثلاثاء",p63Day3:"الأربعاء",p63Day4:"الخميس",p63Day5:"الجمعة"},
+ku:{p63Hours:"کاتی کارکردن",p63HoursSub:"کڕیار دەبینێت ئایا فرۆشگاکەت ئێستا کراوەیە. دەتوانن لە هەر کاتێک داواکاری بکەن.",p63None:"نیشان نادرێت",p63M24:"٢٤/٧",p63Mc:"دانانی کات",p63Night:"ئەگەر کاتی داخستن پێش کاتی کردنەوە بێت، فرۆشگا دوای نیوەشەو دادەخرێت.",p63NeedDay:"لانیکەم یەک ڕۆژی کارکردن هەڵبژێرە.",p63Open24:"کراوەیە ٢٤/٧",p63OpenNow:"ئێستا کراوەیە",p63Until:"تا",p63ClosedNow:"ئێستا داخراوە",p63Opens:"دەکرێتەوە",p63Today:"ئەمڕۆ",p63Tomorrow:"سبەی",p63Note:"دەتوانیت لە هەر کاتێک داواکاری بکەیت. فرۆشیار کاتێک فرۆشگا کراوەیە داواکارییەکەت ئامادە دەکات.",p63Day6:"شەممە",p63Day0:"یەکشەممە",p63Day1:"دووشەممە",p63Day2:"سێشەممە",p63Day3:"چوارشەممە",p63Day4:"پێنجشەممە",p63Day5:"هەینی"}};
+Object.keys(T63).forEach(function(k){Object.keys(T63[k]).forEach(function(x){T[k][x]=T63[k][x];});});
 var T58={
  en:{p58Filtered:"This text contains a word that is not allowed.",p58BlockedMsg:"You cannot send messages in this chat.",p58Block:"Block this user",p58Unblock:"Unblock this user",p58BlockedOk:"User blocked",p58UnblockedOk:"User unblocked",p58Words:"Banned words",p58WordsHint:"Messages and products containing these words are rejected.",p58Add:"Add",p58DelMsg:"Delete message"},
  ar:{p58Filtered:"يحتوي هذا النص على كلمة غير مسموح بها.",p58BlockedMsg:"لا يمكنك إرسال رسائل في هذه المحادثة.",p58Block:"حظر هذا المستخدم",p58Unblock:"إلغاء حظر هذا المستخدم",p58BlockedOk:"تم حظر المستخدم",p58UnblockedOk:"تم إلغاء الحظر",p58Words:"الكلمات المحظورة",p58WordsHint:"تُرفض الرسائل والمنتجات التي تحتوي على هذه الكلمات.",p58Add:"إضافة",p58DelMsg:"حذف الرسالة"},
@@ -2858,6 +2886,15 @@ function feeMerch(g){
  return '<div class="from">'+(pf.express?'⚡ ':'')+'🚚 '+km+' · '+(pf.fee_iqd?money(pf.fee_iqd):t("free"))+'</div>';}
 function expressCard(){var on=!!(S.shop&&S.shop.express);
  return '<div class="panel"><div class="sum"><b>⚡ '+t("p40Offer")+'</b><span class="pill">'+t(on?"p40On":"p40Off")+'</span></div><div class="from">'+t("p40OfferSub")+'</div><button class="btn'+(on?' ghost':'')+'" type="button" data-act="expsw">'+t(on?"p40TurnOff":"p40TurnOn")+'</button></div>';}
+function hrsDraft(){if(!S.hd){var h=S.shop&&S.shop.hours;S.hd=h&&h.m?JSON.parse(JSON.stringify(h)):{m:"",d:[]};}return S.hd;}
+function hrsRead(){var h=S.hd;if(!h||h.m!=="c"||!$("hd-0-o"))return;var d=[];for(var i=0;i<7;i++){var on=$("hd-"+i+"-on"),o=$("hd-"+i+"-o"),c=$("hd-"+i+"-c");d[i]=on&&on.checked&&o.value&&c.value?[o.value,c.value]:null;}h.d=d;}
+function hoursCard(){var h=hrsDraft(),m=h.m||"";
+ var ms=[["","p63None"],["24","p63M24"],["c","p63Mc"]];
+ var x='<div class="panel"><b>🕒 '+t("p63Hours")+'</b><div class="from">'+t("p63HoursSub")+'</div><div class="tabs" style="grid-template-columns:repeat(3,1fr)">'+ms.map(function(a){return '<button type="button" data-act="hmode" data-v="'+a[0]+'" aria-pressed="'+(m===a[0])+'">'+t(a[1])+'</button>';}).join("")+'</div>';
+ if(m==="c"){x+=HDAYS.map(function(di){var r=(h.d||[])[di],on=!!r;return '<div class="row hrow"><label class="hday"><input type="checkbox" id="hd-'+di+'-on"'+(on?' checked':'')+'> '+t("p63Day"+di)+'</label><input class="f" type="time" id="hd-'+di+'-o" dir="ltr" value="'+(on?esc(r[0]):'09:00')+'"><span>–</span><input class="f" type="time" id="hd-'+di+'-c" dir="ltr" value="'+(on?esc(r[1]):'22:00')+'"></div>';}).join("")+'<div class="from">'+t("p63Night")+'</div>';}
+ var st=m?hrsText(m==="24"?{m:"24"}:{m:"c",d:h.d}):"";
+ if(st)x+='<div class="hrs">'+st+'</div>';
+ return x+'<button class="btn" type="button" data-act="hsave">'+t("save")+'</button></div>';}
 function shopLocCard(){
  var ll=llOf(S.shop.loc_url);
  if(!ll)return '<div class="panel"><div class="msg"><b>📍 '+t("p29ShopLocMiss")+'</b><div class="from">'+t("p29ShopLocSub")+'</div></div><button class="btn" type="button" data-act="sgeo">📍 '+t("p29ShopLocBtn")+'</button></div>';
